@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pneumonia Detector</title>
+    <style>
+        /* Basic CSS for styling */
+        body { font-family: sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        h1 { color: #333; }
+        input[type="file"] { margin: 1rem 0; }
+        button { background-color: #FF4B4B; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 1rem; }
+        button:hover { background-color: #d13b3b; }
+        #result-text { margin-top: 1.5rem; font-size: 1.2rem; font-weight: bold; }
+        #spinner { display: none; margin: 1rem auto; border: 4px solid #f3f3f3; border-top: 4px solid #FF4B4B; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Chest X-Ray Pneumonia Detector 🩺</h1>
+        <p>Upload an image to get a prediction.</p>
+        <input type="file" id="image-upload" accept="image/*">
+        <button id="predict-btn">Predict</button>
+        <div id="spinner"></div>
+        <div id="result-text"></div>
+        <img id="preview" src="" alt="Image preview" style="max-width: 300px; margin-top: 1rem; display: none;"/>
+    </div>
+
+    <script>
+        // JavaScript for handling the prediction
+        const predictBtn = document.getElementById('predict-btn');
+        const imageUpload = document.getElementById('image-upload');
+        const resultText = document.getElementById('result-text');
+        const spinner = document.getElementById('spinner');
+        const preview = document.getElementById('preview');
+
+        imageUpload.addEventListener('change', () => {
+            if (imageUpload.files && imageUpload.files[0]) {
+                preview.src = URL.createObjectURL(imageUpload.files[0]);
+                preview.style.display = 'block';
+                resultText.textContent = ''; // Clear previous result
+            }
+        });
+
+        predictBtn.addEventListener('click', async () => {
+            if (!imageUpload.files[0]) {
+                alert('Please upload an image first!');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', imageUpload.files[0]);
+
+            // Show spinner and clear previous results
+            spinner.style.display = 'block';
+            resultText.textContent = '';
+            resultText.style.color = 'black';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultText.textContent = `Result: ${data.result} (Confidence: ${data.confidence})`;
+                    resultText.style.color = data.result === 'Pneumonia' ? 'red' : 'green';
+                } else {
+                    throw new Error(data.error || 'An error occurred.');
+                }
+            } catch (error) {
+                resultText.textContent = `Error: ${error.message}`;
+                resultText.style.color = 'red';
+            } finally {
+                // Hide spinner
+                spinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
